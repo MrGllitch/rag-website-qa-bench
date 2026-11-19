@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.env
+.pytest_cache/
+# datasets are downloaded, never committed
+data/*
+!data/README.md
+# raw run outputs (summaries can be force-added when publishing)
+results/*
+!results/.gitkeep

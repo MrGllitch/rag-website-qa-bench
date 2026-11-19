@@ -1,0 +1,4 @@
+# No LLM judge: only abstentions and exact matches are graded, rest is 'unjudged'.
+judge: {}
+prices:
+  echo: {input_per_mtok: 0.0, output_per_mtok: 0.0}

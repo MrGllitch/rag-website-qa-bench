@@ -1,0 +1,7 @@
+# Offline smoke test: baseline with the network-free echo client.
+extends: baseline.yaml
+id: baseline-offline-smoke
+generation:
+  client:
+    provider: echo
+    model: echo

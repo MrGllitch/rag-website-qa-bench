@@ -1,0 +1,35 @@
+# Baseline required by the thesis assignment: plain text, fixed chunks, BM25.
+id: baseline
+description: plain-text extraction, fixed 200-word chunks, BM25 top-5, compact generator at temperature 0
+experiment_phase: retrieval
+
+extraction:
+  method: plain_text
+
+chunking:
+  method: fixed
+  size_tokens: 200
+  overlap_tokens: 0
+
+query_rewrite:
+  method: none
+
+retrieval:
+  method: bm25
+  top_k: 5
+  k1: 1.5
+  b: 0.75
+
+rerank:
+  method: none
+
+generation:
+  method: llm
+  temperature: 0
+  max_output_tokens: 128
+  max_context_words: 1500
+  client:
+    provider: openai_compatible
+    base_url: https://api.openai.com/v1
+    model: CHANGE-ME-compact-model
+    api_key_env: GENERATOR_API_KEY

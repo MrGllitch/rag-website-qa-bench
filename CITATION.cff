@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "rag-website-qa-bench: evaluation harness for RAG in website question answering"
+type: software
+authors:
+  - family-names: "Kratochvíl"
+    given-names: "Matěj"
+    affiliation: "Mendel University in Brno, Faculty of Business and Economics"
+license: Apache-2.0
+repository-code: "https://github.com/MrGllitch/rag-website-qa-bench"
+version: "0.1.0"

@@ -1,0 +1,21 @@
+# Shared evaluation settings (not part of a candidate).
+judge:
+  # Must be a different model family than the generator ("independent judge").
+  client:
+    provider: openai_compatible
+    base_url: https://api.example.com/v1
+    model: CHANGE-ME-judge-model
+    api_key_env: JUDGE_API_KEY
+
+# CRAG truthfulness weights - verify against the CRAG paper before reporting.
+weights:
+  perfect: 1.0
+  acceptable: 0.5
+  missing: 0.0
+  incorrect: -1.0
+
+# USD per 1M tokens, keyed by model name used in candidate configs. Fill in from
+# the providers' price lists on the day of the experiment and record that date.
+prices:
+  CHANGE-ME-compact-model: {input_per_mtok: 0.0, output_per_mtok: 0.0}
+  echo: {input_per_mtok: 0.0, output_per_mtok: 0.0}
