@@ -2,6 +2,7 @@
 
   rwqa run --candidate configs/baseline.yaml --eval configs/eval.yaml \
            --data data/crag/crag_task_1_and_2_dev_v4.jsonl.bz2 --split validation --limit 100
+  rwqa download-crag
   rwqa summarize results/<run>
   rwqa compare results/<run_a> results/<run_b>
 """
@@ -50,6 +51,13 @@ def cmd_summarize(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_download_crag(args: argparse.Namespace) -> int:
+    from rwqa.data.download import download_crag
+
+    print(download_crag(args.dir, force=args.force))
+    return 0
+
+
 def cmd_compare(args: argparse.Namespace) -> int:
     a, b = score_vector(load_records(args.run_a)), score_vector(load_records(args.run_b))
     common = sorted(set(a) & set(b))
@@ -85,6 +93,11 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("summarize")
     s.add_argument("run")
     s.set_defaults(func=cmd_summarize)
+
+    d = sub.add_parser("download-crag", help="download CRAG Task 1&2 (~740 MB) into data/crag/")
+    d.add_argument("--dir", default="data/crag")
+    d.add_argument("--force", action="store_true", help="download again even if the file exists")
+    d.set_defaults(func=cmd_download_crag)
 
     c = sub.add_parser("compare", help="paired bootstrap + McNemar between two runs")
     c.add_argument("run_a")

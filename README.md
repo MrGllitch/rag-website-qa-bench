@@ -34,8 +34,10 @@ pytest                                   # offline tests on a tiny synthetic fix
 rwqa run --candidate configs/offline_smoke.yaml --eval configs/eval_offline.yaml \
          --data tests/fixtures/crag_mini.jsonl
 
-# real run: download CRAG (see data/README.md), copy .env.example to .env,
-# set model names and prices in configs/baseline.yaml and configs/eval.yaml
+# real run: download CRAG (~740 MB) into data/crag/
+rwqa download-crag
+# copy .env.example to .env, set model names and prices in
+# configs/baseline.yaml and configs/eval.yaml
 rwqa run --candidate configs/baseline.yaml --eval configs/eval.yaml \
          --data data/crag/crag_task_1_and_2_dev_v4.jsonl.bz2 --split validation --limit 100
 
