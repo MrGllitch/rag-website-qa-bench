@@ -66,9 +66,10 @@ class Usage:
     calls: int = 0
 
     def __add__(self, other: "Usage") -> "Usage":
-        model = self.model if self.model == other.model or not other.model else (self.model or other.model)
+        if self.model and other.model and self.model != other.model:
+            raise ValueError(f"cannot add usage of different models: {self.model} vs {other.model}")
         return Usage(
-            model=model,
+            model=self.model or other.model,
             input_tokens=self.input_tokens + other.input_tokens,
             output_tokens=self.output_tokens + other.output_tokens,
             calls=self.calls + other.calls,
