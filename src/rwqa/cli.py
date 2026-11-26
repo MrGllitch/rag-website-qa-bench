@@ -40,7 +40,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     cand = load_candidate(args.candidate)
     eval_cfg = load_yaml(args.eval)
     questions = iter_crag(args.data, split=args.split, exclude_real_time=args.exclude_real_time, limit=args.limit)
-    out = run_candidate(cand, eval_cfg, questions, out_root=args.out, split=args.split)
+    out = run_candidate(cand, eval_cfg, questions, out_root=args.out, split=args.split, fresh=args.fresh)
     print(out)
     print(json.dumps(json.loads((out / "summary.json").read_text())["overall"], indent=2))
     return 0
@@ -82,12 +82,17 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("run", help="run one candidate on CRAG")
     r.add_argument("--candidate", required=True)
     r.add_argument("--eval", default="configs/eval.yaml")
-    r.add_argument("--data", required=True)
+    r.add_argument("--data", default="data/crag/crag_task_1_and_2_dev_v4.jsonl.bz2")
     r.add_argument("--split", choices=["validation", "public_test"], default="validation")
     r.add_argument("--limit", type=int)
     r.add_argument("--exclude-real-time", action="store_true")
     r.add_argument("--final", action="store_true", help="required for public_test")
     r.add_argument("--out", default="results")
+    r.add_argument(
+        "--fresh",
+        action="store_true",
+        help="start a new timestamped results directory instead of resuming/reusing the existing one",
+    )
     r.set_defaults(func=cmd_run)
 
     s = sub.add_parser("summarize")

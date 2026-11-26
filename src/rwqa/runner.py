@@ -46,8 +46,11 @@ def run_candidate(
     questions: Iterable[Question],
     out_root: str | Path = "results",
     split: str = "validation",
+    fresh: bool = False,
 ) -> Path:
     out = run_dir(out_root, cand, split, eval_cfg)
+    if fresh:  # never touch earlier results: write into a new timestamped directory
+        out = out.with_name(f"{out.name}__{time.strftime('%Y%m%d-%H%M%S')}")
     out.mkdir(parents=True, exist_ok=True)
     (out / "config.json").write_text(
         json.dumps({"candidate": cand, "eval": eval_cfg, "split": split}, indent=2, ensure_ascii=False),
