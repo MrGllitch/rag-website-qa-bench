@@ -13,11 +13,16 @@ import os
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from typing import Any, Protocol
 
 from rwqa.types import Usage
+
+
+class LLMError(RuntimeError):
+    """Readable failure of an LLM call (connection, HTTP status, bad response)."""
 
 
 @dataclass
@@ -46,7 +51,10 @@ class OpenAICompatibleClient:
         self.base_url = base_url.rstrip("/")
         self.api_key = os.environ.get(api_key_env, "")
         if not self.api_key:
-            raise RuntimeError(f"environment variable {api_key_env} is empty")
+            if urllib.parse.urlparse(self.base_url).hostname in ("localhost", "127.0.0.1", "::1"):
+                self.api_key = "none"  # local servers (LM Studio, Ollama) ignore the key
+            else:
+                raise RuntimeError(f"environment variable {api_key_env} is empty")
         self.timeout_s = timeout_s
         self.max_retries = max_retries
         self.extra_body = extra_body or {}
@@ -71,8 +79,21 @@ class OpenAICompatibleClient:
                     time.sleep(delay)
                     delay *= 2
                     continue
-                raise
-        text = data["choices"][0]["message"]["content"] or ""
+                detail = exc.read().decode(errors="replace")[:300]
+                raise LLMError(
+                    f"HTTP {exc.code} from {self.base_url} (model '{self.model}'): {detail}"
+                ) from exc
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                reason = getattr(exc, "reason", exc)
+                raise LLMError(
+                    f"cannot reach {self.base_url} (model '{self.model}'): {reason}. "
+                    "Check base_url in the candidate/eval config (is it still a placeholder like "
+                    "api.example.com?) and that the server is running."
+                ) from exc
+        try:
+            text = data["choices"][0]["message"]["content"] or ""
+        except (KeyError, IndexError, TypeError) as exc:
+            raise LLMError(f"unexpected response from {self.base_url}: {str(data)[:300]}") from exc
         u = data.get("usage") or {}
         return ChatResponse(
             text=text.strip(),

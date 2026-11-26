@@ -15,6 +15,7 @@ import sys
 
 from rwqa.config import load_candidate, load_yaml
 from rwqa.data.crag import iter_crag
+from rwqa.generation.llm import LLMError
 from rwqa.evaluation.stats import mcnemar_exact, paired_bootstrap
 from rwqa.runner import load_records, run_candidate, score_vector, summarize
 
@@ -110,7 +111,11 @@ def main(argv: list[str] | None = None) -> int:
     c.set_defaults(func=cmd_compare)
 
     args = p.parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except LLMError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
