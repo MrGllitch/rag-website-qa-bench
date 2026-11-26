@@ -10,3 +10,10 @@ data/*
 # raw run outputs (summaries can be force-added when publishing)
 results/*
 !results/.gitkeep
+
+# local-only configs (LM Studio etc.)
+configs/*.local.yaml
+*.local.sh
+
+# editor settings
+.vscode/
