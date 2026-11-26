@@ -1,0 +1,153 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1560 880' width='1560' height='880' font-family='Inter, Arial, Helvetica, sans-serif' role='img' aria-label='Structure of the rag-website-qa-bench repository and the flow of one run'>
+<rect width='1560' height='880' fill='#fff'/>
+<defs>
+<marker id='a' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0,0 L10,5 L0,10 z' fill='#9aa1ad'/></marker>
+<marker id='b' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0,0 L10,5 L0,10 z' fill='#c2410c'/></marker>
+</defs>
+<text x='40' y='40' font-size='21' font-weight='700' fill='#1f2430' text-anchor='start'>rag-website-qa-bench – what lives where and how the parts talk</text>
+<text x='40' y='64' font-size='13.5' font-weight='400' fill='#5b6372' text-anchor='start'>Orange path = one `rwqa run`.  Grey arrows = who calls or reads whom.  Dashed = outside the main run.</text>
+<rect x='30' y='90' width='232' height='330' rx='12' fill='#f4f5f7'/>
+<text x='44' y='114' font-size='13' font-weight='700' fill='#5b6372' text-anchor='start' font-family='Menlo, Consolas, monospace'>inputs</text>
+<text x='44' y='132' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>configs and data</text>
+<rect x='290' y='90' width='232' height='330' rx='12' fill='#f4f5f7'/>
+<text x='304' y='114' font-size='13' font-weight='700' fill='#5b6372' text-anchor='start' font-family='Menlo, Consolas, monospace'>src/rwqa/</text>
+<text x='304' y='132' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>entry point and loading</text>
+<rect x='550' y='90' width='232' height='330' rx='12' fill='#f4f5f7'/>
+<text x='564' y='114' font-size='13' font-weight='700' fill='#5b6372' text-anchor='start' font-family='Menlo, Consolas, monospace'>src/rwqa/</text>
+<text x='564' y='132' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>run orchestration</text>
+<rect x='810' y='90' width='232' height='330' rx='12' fill='#f4f5f7'/>
+<text x='824' y='114' font-size='13' font-weight='700' fill='#5b6372' text-anchor='start' font-family='Menlo, Consolas, monospace'>src/rwqa/evaluation/</text>
+<text x='824' y='132' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>grading</text>
+<rect x='1070' y='90' width='232' height='330' rx='12' fill='#f4f5f7'/>
+<text x='1084' y='114' font-size='13' font-weight='700' fill='#5b6372' text-anchor='start' font-family='Menlo, Consolas, monospace'>results/&lt;run&gt;/</text>
+<text x='1084' y='132' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>output</text>
+<rect x='46' y='142' width='200' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='58' y='163' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>configs/baseline.yaml</text>
+<text x='58' y='181' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>candidate recipe</text>
+<rect x='46' y='206' width='200' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='58' y='227' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>configs/eval.yaml</text>
+<text x='58' y='245' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>judge, weights, prices</text>
+<rect x='46' y='270' width='200' height='48' rx='8' fill='#ecfdf5' stroke='#047857' stroke-width='1.5'/>
+<text x='58' y='291' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>data/crag/*.bz2</text>
+<text x='58' y='309' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>CRAG questions (~740 MB)</text>
+<rect x='46' y='334' width='200' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='58' y='355' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>.env</text>
+<text x='58' y='373' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>API keys (not in git)</text>
+<rect x='306' y='142' width='200' height='48' rx='8' fill='#fff1e8' stroke='#c2410c' stroke-width='1.5'/>
+<text x='318' y='163' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>cli.py</text>
+<text x='318' y='181' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>the rwqa command</text>
+<rect x='306' y='206' width='200' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='318' y='227' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>config.py</text>
+<text x='318' y='245' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>YAML → settings, validation</text>
+<rect x='306' y='270' width='200' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='318' y='291' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>data/crag.py</text>
+<text x='318' y='309' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>file → questions</text>
+<rect x='306' y='334' width='200' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='318' y='355' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>data/download.py</text>
+<text x='318' y='373' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>rwqa download-crag</text>
+<rect x='566' y='206' width='200' height='64' rx='8' fill='#fff1e8' stroke='#c2410c' stroke-width='1.5'/>
+<text x='578' y='227' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>runner.py</text>
+<text x='578' y='245' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>for every question:</text>
+<text x='578' y='262' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>run, grade, record</text>
+<rect x='826' y='142' width='200' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='838' y='163' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>judge.py</text>
+<text x='838' y='181' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>perfect … incorrect</text>
+<rect x='826' y='206' width='200' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='838' y='227' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>metrics.py</text>
+<text x='838' y='245' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>score, Recall@k, p95, cost</text>
+<rect x='826' y='334' width='200' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='838' y='355' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>stats.py</text>
+<text x='838' y='373' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>bootstrap, McNemar</text>
+<rect x='1086' y='142' width='200' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='1098' y='163' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>config.json</text>
+<text x='1098' y='181' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>exactly what ran</text>
+<rect x='1086' y='206' width='200' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='1098' y='227' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>records.jsonl</text>
+<text x='1098' y='245' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>1 line = 1 question</text>
+<rect x='1086' y='270' width='200' height='48' rx='8' fill='#ecfdf5' stroke='#047857' stroke-width='1.5'/>
+<text x='1098' y='291' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>summary.json</text>
+<text x='1098' y='309' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>numbers for the tables</text>
+<rect x='1340' y='142' width='190' height='48' rx='24' fill='#eaf0ff' stroke='#1d4ed8' stroke-width='1.5'/>
+<text x='1435' y='163' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='middle'>LLM API</text>
+<text x='1435' y='181' font-size='12' font-weight='400' fill='#5b6372' text-anchor='middle'>generator + judge</text>
+<polyline points='246,166.0 304,166.0' fill='none' stroke='#9aa1ad' stroke-width='1.6'  marker-end='url(#a)'/>
+<text x='254' y='159.0' font-size='12' font-weight='400' text-anchor='start' stroke='#fff' stroke-width='5' stroke-linejoin='round' fill='#fff' font-style="italic">reads</text>
+<text x='254' y='159.0' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start' font-style="italic">reads</text>
+<polyline points='246,230.0 304,230.0' fill='none' stroke='#9aa1ad' stroke-width='1.6'  marker-end='url(#a)'/>
+<text x='254' y='223.0' font-size='12' font-weight='400' text-anchor='start' stroke='#fff' stroke-width='5' stroke-linejoin='round' fill='#fff' font-style="italic">reads</text>
+<text x='254' y='223.0' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start' font-style="italic">reads</text>
+<polyline points='246,294.0 304,294.0' fill='none' stroke='#9aa1ad' stroke-width='1.6'  marker-end='url(#a)'/>
+<text x='254' y='287.0' font-size='12' font-weight='400' text-anchor='start' stroke='#fff' stroke-width='5' stroke-linejoin='round' fill='#fff' font-style="italic">reads</text>
+<text x='254' y='287.0' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start' font-style="italic">reads</text>
+<polyline points='406.0,334 406.0,320' fill='none' stroke='#9aa1ad' stroke-width='1.6' stroke-dasharray="6 5" marker-end='url(#a)'/>
+<text x='414.0' y='330' font-size='12' font-weight='400' text-anchor='start' stroke='#fff' stroke-width='5' stroke-linejoin='round' fill='#fff' font-style="italic">downloads</text>
+<text x='414.0' y='330' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start' font-style="italic">downloads</text>
+<polyline points='506,166.0 666.0,166.0 666.0,204' fill='none' stroke='#c2410c' stroke-width='2.2'  marker-end='url(#b)'/>
+<text x='516' y='159.0' font-size='12' font-weight='400' text-anchor='start' stroke='#fff' stroke-width='5' stroke-linejoin='round' fill='#fff' font-style="italic">starts</text>
+<text x='516' y='159.0' font-size='12' font-weight='400' fill='#c2410c' text-anchor='start' font-style="italic">starts</text>
+<polyline points='506,294.0 546,294.0 546,246 564,246' fill='none' stroke='#9aa1ad' stroke-width='1.6'  marker-end='url(#a)'/>
+<text x='512' y='287.0' font-size='12' font-weight='400' text-anchor='start' stroke='#fff' stroke-width='5' stroke-linejoin='round' fill='#fff' font-style="italic">questions</text>
+<text x='512' y='287.0' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start' font-style="italic">questions</text>
+<polyline points='766,220 806,220 806,166.0 824,166.0' fill='none' stroke='#c2410c' stroke-width='2.2'  marker-end='url(#b)'/>
+<text x='772' y='214' font-size='12' font-weight='400' text-anchor='start' stroke='#fff' stroke-width='5' stroke-linejoin='round' fill='#fff' font-style="italic">answer</text>
+<text x='772' y='214' font-size='12' font-weight='400' fill='#c2410c' text-anchor='start' font-style="italic">answer</text>
+<polyline points='766,246 824,246' fill='none' stroke='#9aa1ad' stroke-width='1.6'  marker-end='url(#a)'/>
+<polyline points='1026,230.0 1084,230.0' fill='none' stroke='#c2410c' stroke-width='2.2'  marker-end='url(#b)'/>
+<text x='1032' y='223.0' font-size='12' font-weight='400' text-anchor='start' stroke='#fff' stroke-width='5' stroke-linejoin='round' fill='#fff' font-style="italic">writes</text>
+<text x='1032' y='223.0' font-size='12' font-weight='400' fill='#c2410c' text-anchor='start' font-style="italic">writes</text>
+<polyline points='1186.0,254 1186.0,268' fill='none' stroke='#9aa1ad' stroke-width='1.6'  marker-end='url(#a)'/>
+<polyline points='1186.0,318 1186.0,358.0 1028,358.0' fill='none' stroke='#9aa1ad' stroke-width='1.6' stroke-dasharray="6 5" marker-end='url(#a)'/>
+<text x='1194.0' y='374.0' font-size='12' font-weight='400' text-anchor='start' stroke='#fff' stroke-width='5' stroke-linejoin='round' fill='#fff' font-style="italic">rwqa compare</text>
+<text x='1194.0' y='374.0' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start' font-style="italic">rwqa compare</text>
+<polyline points='1026,166.0 1042,166.0 1042,82 1380,82 1380,140' fill='none' stroke='#9aa1ad' stroke-width='1.6' stroke-dasharray="6 5" marker-end='url(#a)'/>
+<text x='1388' y='102' font-size='12' font-weight='400' text-anchor='start' stroke='#fff' stroke-width='5' stroke-linejoin='round' fill='#fff' font-style="italic">judge calls a model</text>
+<text x='1388' y='102' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start' font-style="italic">judge calls a model</text>
+<rect x='30' y='470' width='1500' height='240' rx='12' fill='#f4f5f7'/>
+<text x='290' y='494' font-size='13' font-weight='700' fill='#5b6372' text-anchor='start' font-family='Menlo, Consolas, monospace'>pipeline: the path of one question</text>
+<text x='290' y='512' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>stage = folder in src/rwqa/, stage variant = file in that folder</text>
+<rect x='46' y='532' width='190' height='48' rx='8' fill='#fff1e8' stroke='#c2410c' stroke-width='1.5'/>
+<text x='58' y='553' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>pipeline.py</text>
+<text x='58' y='571' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>assembles stages from YAML</text>
+<rect x='46' y='600' width='190' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='58' y='621' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>registry.py</text>
+<text x='58' y='639' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>method: bm25 → class</text>
+<rect x='46' y='660' width='190' height='40' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='58' y='681' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>components.py</text>
+<text x='58' y='699' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>registers the stages</text>
+<rect x='280' y='532' width='220' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='292' y='553' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>extraction/plain_text.py</text>
+<text x='292' y='571' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>1  HTML → text</text>
+<rect x='512' y='532' width='220' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='524' y='553' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>chunking/fixed.py</text>
+<text x='524' y='571' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>2  text → chunks</text>
+<rect x='744' y='532' width='220' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='756' y='553' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>retrieval/bm25.py</text>
+<text x='756' y='571' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>3  query → top-k chunks</text>
+<rect x='976' y='532' width='220' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='988' y='553' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>generation/generator.py</text>
+<text x='988' y='571' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>4  prompt → answer</text>
+<rect x='1208' y='532' width='220' height='48' rx='8' fill='#fff' stroke='#c3c8d1' stroke-width='1.5'/>
+<text x='1220' y='553' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>generation/llm.py</text>
+<text x='1220' y='571' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start'>model call</text>
+<polyline points='236,556.0 278,556.0' fill='none' stroke='#c2410c' stroke-width='2.2'  marker-end='url(#b)'/>
+<text x='244' y='549.0' font-size='12' font-weight='400' text-anchor='start' stroke='#fff' stroke-width='5' stroke-linejoin='round' fill='#fff' font-style="italic">calls</text>
+<text x='244' y='549.0' font-size='12' font-weight='400' fill='#c2410c' text-anchor='start' font-style="italic">calls</text>
+<polyline points='500,556.0 510,556.0' fill='none' stroke='#c2410c' stroke-width='2.2'  marker-end='url(#b)'/>
+<polyline points='732,556.0 742,556.0' fill='none' stroke='#c2410c' stroke-width='2.2'  marker-end='url(#b)'/>
+<polyline points='964,556.0 974,556.0' fill='none' stroke='#c2410c' stroke-width='2.2'  marker-end='url(#b)'/>
+<polyline points='1196,556.0 1206,556.0' fill='none' stroke='#9aa1ad' stroke-width='1.6'  marker-end='url(#a)'/>
+<polyline points='141,580 141,598' fill='none' stroke='#9aa1ad' stroke-width='1.6'  marker-end='url(#a)'/>
+<polyline points='1318,532 1318,454 1470,454 1470,192' fill='none' stroke='#9aa1ad' stroke-width='1.6'  marker-end='url(#a)'/>
+<text x='1321' y='448' font-size='12' font-weight='400' text-anchor='start' stroke='#fff' stroke-width='5' stroke-linejoin='round' fill='#fff' font-style="italic">HTTP</text>
+<text x='1321' y='448' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start' font-style="italic">HTTP</text>
+<polyline points='666.0,270 666.0,436 141,436 141,530' fill='none' stroke='#c2410c' stroke-width='2.2'  marker-end='url(#b)'/>
+<text x='658.0' y='430' font-size='12' font-weight='400' text-anchor='end' stroke='#fff' stroke-width='5' stroke-linejoin='round' fill='#fff' font-style="italic">each question → returns answer, timings, tokens</text>
+<text x='658.0' y='430' font-size='12' font-weight='400' fill='#c2410c' text-anchor='end' font-style="italic">each question → returns answer, timings, tokens</text>
+<text x='280' y='624' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start' font-style="italic">stages still empty, added with the interventions:</text>
+<text x='280' y='642' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start' font-style="italic">query_rewrite/ (between 2 and 3) and rerank/ (between 3 and 4)</text>
+<text x='280' y='668' font-size='12' font-weight='400' fill='#5b6372' text-anchor='start' font-style="italic">.env → API keys are read by generation/llm.py and judge.py</text>
+<rect x='30' y='735' width='1500' height='54' rx='10' fill='#f4f5f7' stroke='#c3c8d1' stroke-dasharray='5 4'/>
+<text x='48' y='760' font-size='13.5' font-weight='700' fill='#1f2430' text-anchor='start' font-family='Menlo, Consolas, monospace'>types.py</text>
+<text x='48' y='778' font-size='12.5' font-weight='400' fill='#5b6372' text-anchor='start'>shared data types passed between all parts:  Page → Document → Chunk → ScoredChunk,  Question,  Usage,  PipelineResult</text>
+<text x='40' y='830' font-size='13' font-weight='400' fill='#5b6372' text-anchor='start'>tests/  – run the same parts on a tiny synthetic sample (tests/fixtures/crag_mini.jsonl), without network or API keys.</text>
+</svg>

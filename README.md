@@ -24,6 +24,95 @@ Research artefact of the diploma thesis *Searching for Best Practices in RAG for
   token usage and cost per query; offline (indexing) and online (query) parts measured separately.
 - **Statistics:** paired bootstrap confidence intervals, exact McNemar test, Holm correction.
 
+## How it fits together
+
+![Repository structure and the flow of one run](docs/repo-structure.svg)
+
+The top row is one `rwqa run`: configs and CRAG questions are loaded, `runner.py` sends every
+question through the pipeline, grades the answer and writes the results. The bottom row is the
+pipeline itself: each stage is a folder in `src/rwqa/`, each variant of a stage is a file in that folder.
+
+## How one question flows through the pipeline
+
+A worked example with the baseline on the bundled test fixture
+(chunks shortened to 8 words so the output fits here; the baseline uses 200).
+
+**Question:** *How much does shipping to Slovakia cost?* – gold answer `4.90 EUR`.
+
+**1. Extraction** (`extraction/plain_text.py`) – HTML → plain text. Only `<script>`/`<style>` are removed;
+navigation and footer stay in on purpose, because the baseline is naive.
+
+```
+Shipping
+Home | Shop | Contact
+Shipping
+Shipping to Slovakia costs 4.90 EUR. Orders are shipped within two days.
+(c) Example Shop
+```
+
+**2. Chunking** (`chunking/fixed.py`) – fixed windows of N whitespace tokens, ignoring sentences.
+
+```
+q1:0#0  'Shipping Home | Shop | Contact Shipping Shipping'
+q1:0#1  'to Slovakia costs 4.90 EUR. Orders are shipped'
+q1:0#2  'within two days. (c) Example Shop'
+```
+
+**3. Retrieval** (`retrieval/bm25.py`) – BM25 scores every chunk by the query words it contains,
+how rare they are and how long the chunk is.
+
+```
+1. q1:0#0  2.602  'Shipping Home | Shop | Contact Shipping Shipping'
+2. q1:0#1  2.590  'to Slovakia costs 4.90 EUR. Orders are shipped'
+```
+
+The menu chunk wins (it repeats "Shipping"), the answer is only second, and `cost` ≠ `costs`
+because there is no stemming. These are exactly the weaknesses the interventions target:
+HTML-aware extraction (drop boilerplate), structure-aware chunking (keep sentences whole),
+dense/hybrid retrieval (match meaning) and reranking (reorder by relevance).
+
+**4. Generation** (`generation/generator.py`, `generation/llm.py`) – the retrieved chunks go into a prompt
+with the instruction to answer only from the context and to say exactly `I don't know` otherwise.
+The model runs at temperature 0.
+
+```
+Question: How much does shipping to Slovakia cost?
+Query time: 03/01/2024
+
+Context:
+[1] https://shop.example/shipping
+Shipping Home | Shop | Contact Shipping Shipping
+
+[2] https://shop.example/shipping
+to Slovakia costs 4.90 EUR. Orders are shipped
+```
+
+**5. Grading** (`evaluation/judge.py`, `evaluation/metrics.py`)
+
+- `I don't know` → **missing**; exact match with the gold answer → **perfect**;
+  anything else → an independent LLM judge decides **perfect / acceptable / incorrect**.
+- `evidence_rank = 2`: the gold answer appeared in the 2nd retrieved chunk, so this question counts
+  for Recall@3 but not Recall@1.
+- Per-stage time and token usage are stored, giving p50/p95 latency and cost per query.
+
+**6. Summary** – after all questions, `summary.json` holds the truthfulness score, the four answer rates,
+Recall@k / MRR, latency and cost, split by real-time questions, domain and question type.
+`rwqa compare` then tells whether a difference between two runs is statistically significant.
+
+## Reading the code
+
+Suggested order (≈1 500 lines in total, `__init__.py` files are empty):
+
+1. `configs/baseline.yaml`, `configs/eval.yaml` – what can be configured
+2. `src/rwqa/types.py` – the data passed between stages
+3. the stages: `extraction/`, `chunking/`, `retrieval/`, `generation/`
+4. `registry.py`, `components.py`, `config.py`, then **`pipeline.py`** (the path of one question)
+5. `evaluation/judge.py`, `metrics.py`, `stats.py`
+6. `data/crag.py`, `runner.py`, `cli.py`
+7. `tests/` – small examples of how every part is called
+
+Tip: put a breakpoint at the start of `Pipeline.run` and step through the offline smoke run.
+
 ## Quick start
 
 ```bash
