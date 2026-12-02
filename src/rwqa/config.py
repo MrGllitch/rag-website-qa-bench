@@ -8,13 +8,18 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import inspect
 import json
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-STAGES = ("extraction", "chunking", "query_rewrite", "retrieval", "rerank", "generation")
+from rwqa.steps import COMPONENT_KEYS, REQUIRED_KEYS, STEPS
+
+STAGES = tuple(s.name for s in STEPS)  # kept for old imports; the order lives in rwqa/steps.py
+TOP_LEVEL_KEYS = set(COMPONENT_KEYS) | {"id", "description", "experiment_phase"}
+RENAMED_KEYS = {"rerank": "reranking", "query_rewrite": "query_transform"}
 
 
 def deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
@@ -54,26 +59,58 @@ def validate_candidate(cfg: dict[str, Any]) -> None:
     """Reject invalid stage combinations before anything expensive runs."""
     if not cfg.get("id"):
         raise ConfigError("candidate config needs an 'id'")
-    for stage in ("extraction", "chunking", "retrieval", "generation"):
-        if not cfg.get(stage):
-            raise ConfigError(f"missing required stage '{stage}'")
+    for key in cfg:
+        if key in RENAMED_KEYS:
+            raise ConfigError(f"'{key}' was renamed to '{RENAMED_KEYS[key]}'")
+        if key not in TOP_LEVEL_KEYS:
+            raise ConfigError(f"unknown key '{key}', known steps: {sorted(COMPONENT_KEYS)}")
+    for key in REQUIRED_KEYS:
+        if not cfg.get(key):
+            raise ConfigError(f"missing required stage '{key}'")
 
     retrieval = cfg["retrieval"]
-    rerank = cfg.get("rerank") or {}
+    rerank = cfg.get("reranking") or {}
     if rerank.get("method", "none") != "none":
         depth = rerank.get("depth", retrieval.get("top_k"))
         if depth > retrieval.get("top_k", 0):
-            raise ConfigError("rerank.depth cannot exceed retrieval.top_k")
+            raise ConfigError("reranking.depth cannot exceed retrieval.top_k")
         if rerank.get("top_k", 0) > depth:
-            raise ConfigError("rerank.top_k cannot exceed rerank.depth")
+            raise ConfigError("reranking.top_k cannot exceed reranking.depth")
 
-    rewrite = cfg.get("query_rewrite") or {}
-    if rewrite.get("method") == "self_query" and not cfg.get("metadata", {}).get("fields"):
-        raise ConfigError("self_query needs metadata fields beyond the URL")
+    transform = cfg.get("query_transform") or {}
+    if transform.get("method") == "self_query" and not cfg.get("metadata"):
+        raise ConfigError("self_query needs a 'metadata' step (fields beyond the URL)")
 
     gen = cfg["generation"]
     if gen.get("temperature", 0) != 0 and cfg.get("experiment_phase") == "retrieval":
         raise ConfigError("retrieval experiments require a deterministic generator (temperature=0)")
+
+    _check_components(cfg)
+
+
+def _method(cfg: dict[str, Any], key: str) -> str | None:
+    spec = cfg.get(key) or {}
+    name = spec.get("method")
+    return None if name in (None, "none") else name
+
+
+def _check_components(cfg: dict[str, Any]) -> None:
+    """Fail at load time (not on every question) for unknown or incompatible methods."""
+    import rwqa.components  # noqa: F401  (registers all components; imported here to avoid a cycle)
+    from rwqa.registry import available, lookup
+
+    for key in COMPONENT_KEYS:
+        name = _method(cfg, key)
+        if name is not None and lookup(key, name) is None:
+            raise ConfigError(f"unknown {key} method '{name}', known: {available(key)}")
+
+    if _method(cfg, "embedding") is not None:
+        retriever = lookup("retrieval", _method(cfg, "retrieval") or "")
+        if retriever is not None and "vectors" not in inspect.signature(retriever.index).parameters:
+            raise ConfigError(
+                f"retrieval '{_method(cfg, 'retrieval')}' does not use vectors; "
+                "an 'embedding' step needs a dense or hybrid retriever"
+            )
 
 
 def load_candidate(path: str | Path) -> dict[str, Any]:

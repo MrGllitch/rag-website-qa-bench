@@ -19,7 +19,7 @@ import re
 import string
 from typing import Any
 
-from rwqa.generation.llm import build_client
+from rwqa.llm import build_client
 from rwqa.types import Usage
 
 LABELS = ("perfect", "acceptable", "missing", "incorrect")

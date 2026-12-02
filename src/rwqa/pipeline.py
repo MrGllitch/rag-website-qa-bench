@@ -1,4 +1,8 @@
-"""Builds a candidate pipeline from a config and runs it on one question."""
+"""Builds a candidate pipeline from a config and runs it on one question.
+
+The steps and their order are defined in ``rwqa.steps``. This module builds the
+components named in the config and runs the steps in that order, timing each one.
+"""
 
 from __future__ import annotations
 
@@ -8,7 +12,8 @@ from typing import Any, Iterator
 
 import rwqa.components  # noqa: F401  (registers all components)
 from rwqa.registry import build
-from rwqa.types import Chunk, PipelineResult, Question, Usage
+from rwqa.steps import COMPONENT_KEYS, OFFLINE_NAMES, ONLINE_NAMES, STEPS, State, Step
+from rwqa.types import PipelineResult, Question
 
 
 @contextmanager
@@ -21,56 +26,41 @@ def _timer(timings: dict[str, float], stage: str) -> Iterator[None]:
 
 
 class Pipeline:
-    """extraction -> chunking -> (query_rewrite) -> retrieval -> (rerank) -> generation.
+    """offline: A1-A6 index the pages. online: B1-B9 answer the question (see rwqa.steps).
 
-    Indexing (extraction + chunking + index build) is timed separately from the
-    online path so the cost model can split offline and online cost.
+    Order: B1 classification (if configured) -> A1-A6 -> B2-B9.
+
+    Offline and online parts are timed separately so the cost model can split them.
+    Steps whose component is not configured are skipped; the baseline configures only
+    extraction, chunking, retrieval (BM25) and generation.
     """
-
-    ONLINE_STAGES = ("query_rewrite", "retrieval", "rerank", "generation")
 
     def __init__(self, cfg: dict[str, Any]) -> None:
         self.cfg = cfg
-        self.extractor = build("extraction", cfg["extraction"])
-        self.chunker = build("chunking", cfg["chunking"])
-        self.rewriter = build("query_rewrite", cfg.get("query_rewrite"))
-        self.retriever = build("retrieval", cfg["retrieval"])
-        self.reranker = build("rerank", cfg.get("rerank"))
-        self.generator = build("generation", cfg["generation"])
+        # one component per YAML key; steps that share a key (embedding / query_embedding,
+        # indexing / retrieval) share the same object, so they always agree on the model.
+        self.components = {key: build(key, cfg.get(key)) for key in COMPONENT_KEYS}
+        for step in STEPS:
+            if step.required and self.components[step.key] is None:
+                raise ValueError(f"candidate '{cfg.get('id')}' needs a '{step.key}' step")
 
-    def index_pages(self, question: Question, timings: dict[str, float]) -> list[Chunk]:
-        chunks: list[Chunk] = []
-        with _timer(timings, "extraction"):
-            docs = [self.extractor.extract(p, f"{question.qid}:{i}") for i, p in enumerate(question.pages)]
-        with _timer(timings, "chunking"):
-            for d in docs:
-                chunks.extend(self.chunker.chunk(d))
-        with _timer(timings, "index"):
-            self.retriever.index(chunks)
-        return chunks
+    def _run_steps(self, steps: list[Step], state: State, timings: dict[str, float]) -> None:
+        for step in steps:
+            component = self.components[step.key]
+            if component is None or (state.skip_retrieval and step.needs_retrieval):
+                continue
+            with _timer(timings, step.name):
+                usage = step.run(component, state)
+            if usage is not None:
+                state.usage[step.name] = usage
 
     def run(self, question: Question) -> PipelineResult:
         timings: dict[str, float] = {}
-        usage: dict[str, Usage] = {}
-        self.index_pages(question, timings)
-
-        query = question.query
-        if self.rewriter is not None:
-            with _timer(timings, "query_rewrite"):
-                query, usage["query_rewrite"] = self.rewriter.rewrite(query)
-
-        with _timer(timings, "retrieval"):
-            hits = self.retriever.search(query)
-
-        if self.reranker is not None:
-            with _timer(timings, "rerank"):
-                hits, rerank_usage = self.reranker.rerank(query, hits)
-                if rerank_usage is not None:
-                    usage["rerank"] = rerank_usage
-
-        with _timer(timings, "generation"):
-            answer, usage["generation"] = self.generator.generate(question.query, hits, question.query_time)
-
-        timings["online_total"] = sum(timings.get(s, 0.0) for s in self.ONLINE_STAGES)
-        timings["offline_total"] = sum(timings.get(s, 0.0) for s in ("extraction", "chunking", "index"))
-        return PipelineResult(question.qid, answer, hits, timings, usage)
+        state = State(question=question, query=question.query, pages=list(question.pages))
+        self._run_steps([s for s in STEPS if s.runs_first], state, timings)  # B1 classification
+        if not state.skip_retrieval:  # nothing to index if the answer comes from the model alone
+            self._run_steps([s for s in STEPS if s.phase == "offline"], state, timings)
+        self._run_steps([s for s in STEPS if s.phase == "online" and not s.runs_first], state, timings)
+        timings["online_total"] = sum(timings.get(n, 0.0) for n in ONLINE_NAMES)
+        timings["offline_total"] = sum(timings.get(n, 0.0) for n in OFFLINE_NAMES)
+        return PipelineResult(question.qid, state.answer or "", state.hits, timings, state.usage)

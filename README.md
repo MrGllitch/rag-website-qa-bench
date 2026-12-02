@@ -12,7 +12,7 @@ Research artefact of the diploma thesis *Searching for Best Practices in RAG for
 ## What it does
 
 - **Candidates are configs.** A candidate is one YAML file choosing a method for each stage:
-  extraction → chunking → (query rewrite) → retrieval → (rerank) → generation.
+  see [Pipeline steps](#pipeline-steps) (offline A1–A6, online B1–B9; most are optional).
   Ablations `extends:` the baseline and override one stage.
 - **Baseline** (`configs/baseline.yaml`): plain-text extraction, fixed-size chunks, BM25, a compact generator at temperature 0.
 - **Benchmark:** [CRAG](https://github.com/facebookresearch/CRAG) Task 1 & 2 (attached HTML pages only, no mock KG APIs).
@@ -39,7 +39,7 @@ A worked example with the baseline on the bundled test fixture
 
 **Question:** *How much does shipping to Slovakia cost?* – gold answer `4.90 EUR`.
 
-**1. Extraction** (`extraction/plain_text.py`) – HTML → plain text. Only `<script>`/`<style>` are removed;
+**1. Extraction** (`offline/extraction/plain_text.py`) – HTML → plain text. Only `<script>`/`<style>` are removed;
 navigation and footer stay in on purpose, because the baseline is naive.
 
 ```
@@ -50,7 +50,7 @@ Shipping to Slovakia costs 4.90 EUR. Orders are shipped within two days.
 (c) Example Shop
 ```
 
-**2. Chunking** (`chunking/fixed.py`) – fixed windows of N whitespace tokens, ignoring sentences.
+**2. Chunking** (`offline/chunking/fixed.py`) – fixed windows of N whitespace tokens, ignoring sentences.
 
 ```
 q1:0#0  'Shipping Home | Shop | Contact Shipping Shipping'
@@ -58,7 +58,8 @@ q1:0#1  'to Slovakia costs 4.90 EUR. Orders are shipped'
 q1:0#2  'within two days. (c) Example Shop'
 ```
 
-**3. Retrieval** (`retrieval/bm25.py`) – BM25 scores every chunk by the query words it contains,
+**3. Indexing and retrieval** (`offline/indexing/bm25.py`, `online/retrieval/bm25.py`) – the BM25 index is built
+from the chunks, then BM25 scores every chunk by the query words it contains,
 how rare they are and how long the chunk is.
 
 ```
@@ -71,7 +72,7 @@ because there is no stemming. These are exactly the weaknesses the interventions
 HTML-aware extraction (drop boilerplate), structure-aware chunking (keep sentences whole),
 dense/hybrid retrieval (match meaning) and reranking (reorder by relevance).
 
-**4. Generation** (`generation/generator.py`, `generation/llm.py`) – the retrieved chunks go into a prompt
+**4. Generation** (`online/generation/generator.py`, `llm.py`) – the retrieved chunks go into a prompt
 with the instruction to answer only from the context and to say exactly `I don't know` otherwise.
 The model runs at temperature 0.
 
@@ -101,11 +102,12 @@ Recall@k / MRR, latency and cost, split by real-time questions, domain and quest
 
 ## Reading the code
 
-Suggested order (≈1 500 lines in total, `__init__.py` files are empty):
+Suggested order (≈1 500 lines in total; a step folder's `__init__.py` only describes what its component must do):
 
 1. `configs/baseline.yaml`, `configs/eval.yaml` – what can be configured
 2. `src/rwqa/types.py` – the data passed between stages
-3. the stages: `extraction/`, `chunking/`, `retrieval/`, `generation/`
+3. `src/rwqa/steps.py` – the step list and order, then the written steps:
+   `offline/extraction/`, `offline/chunking/`, `offline/indexing/`, `online/retrieval/`, `online/generation/`
 4. `registry.py`, `components.py`, `config.py`, then **`pipeline.py`** (the path of one question)
 5. `evaluation/judge.py`, `metrics.py`, `stats.py`
 6. `data/crag.py`, `runner.py`, `cli.py`
@@ -134,30 +136,76 @@ rwqa compare results/<run_a> results/<run_b>
 ```
 
 Results land in `results/<candidate>__<split>__<hash>/` (`config.json`, `records.jsonl`, `summary.json`).
+Timing keys in `records.jsonl` are the step names (`extraction`, …, `indexing`, `retrieval`, `generation`).
 Runs are resumable: finished questions are skipped.
 
-## Adding a pipeline variant
+## Pipeline steps
 
-1. Write a class with the stage's method (`extract`, `chunk`, `index`/`search`, `rerank`, `generate`).
-2. Decorate it with `@register("<stage>", "<name>")` and import its module in `src/rwqa/components.py`.
-3. Create a config that `extends: baseline.yaml` and sets `method: <name>` for that stage.
+One pipeline, two phases. Every step has **one name** that is also its folder, its YAML key and its timing key:
+`src/rwqa/<phase>/<name>/`, `<name>:` in the candidate YAML, `timings_s["<name>"]` in `records.jsonl`.
+The order is defined in one place: [`src/rwqa/steps.py`](src/rwqa/steps.py). A step runs only if it is configured in the YAML
+(`method: none` or a missing key = skipped); the baseline configures the four required ones.
+
+| | Step (folder = YAML key) | What it does | Written |
+|---|---|---|---|
+| **A – offline** | | index the pages | |
+| A1 | `source` | get the pages (sitemap, feed, JS render); skipped on CRAG | – |
+| A2 | `extraction` | HTML → text | `plain_text` |
+| A3 | `metadata` | title, heading path, page type | – |
+| A4 | `chunking` | text → chunks | `fixed` |
+| A5 | `embedding` | chunks → vectors (dense / hybrid only) | – |
+| A6 | `indexing` | build the index (BM25 index lives here) | `bm25` |
+| **B – online** | | answer one question | |
+| B1 | `classification` | retrieve at all? which index? Runs **before** phase A; if no, indexing is skipped and the generator answers closed-book | – |
+| B2 | `query_transform` | rewrite / split the query | – |
+| B3 | `query_embedding` | query → vector (same `embedding:` component as A5) | – |
+| B4 | `retrieval` | query → top-k chunks | `bm25` |
+| B5 | `reranking` | reorder the top-k | – |
+| B6 | `context_assembly` | pick, dedupe, order, cut | – (baseline: the generator cuts at `max_context_words`) |
+| B7 | `compression` | shorten the context | – |
+| B8 | `generation` | prompt + model call | `llm` |
+| B9 | `answer_check` | grounded? cited? abstain | – |
+
+Each step folder's `__init__.py` documents the methods a component must have (its *contract*).
+`embedding` is configured once and used by both A5 and B3, so chunks and queries always share a model;
+it needs a retriever whose `index()` accepts `vectors=` (checked when the config is loaded).
+
+Cost is recorded per phase: `online_cost` and `offline_cost` in `records.jsonl`,
+`cost_per_query_mean` and `offline_cost_per_query_mean` in `summary.json`.
+On CRAG the pages are indexed per question, so offline cost is per question too.
 
 ## Layout
 
 ```
-configs/          candidate and evaluation configs
+configs/                    candidate and evaluation configs
 src/rwqa/
-  extraction/     HTML -> text
-  chunking/
-  retrieval/      BM25 (self-contained implementation)
-  generation/     LLM clients (OpenAI-compatible HTTP, offline echo) and prompts
-  data/           CRAG loader
-  evaluation/     judge, metrics, statistics
-  pipeline.py     builds a candidate from config
-  runner.py       runs, grades, summarises
-  cli.py          `rwqa` command
-tests/            offline tests with a synthetic fixture
+  steps.py                  the step list: names, order, offline/online, required   <- start here
+  pipeline.py               builds the components from the YAML, runs the steps, times them
+  offline/                  A1–A6: index the pages
+    source/ extraction/ metadata/ chunking/ embedding/ indexing/
+  online/                   B1–B9: answer one question
+    classification/ query_transform/ query_embedding/ retrieval/ reranking/
+    context_assembly/ compression/ generation/ answer_check/
+  llm.py                    LLM clients (OpenAI-compatible HTTP, offline echo); used by several steps and the judge
+  data/                     CRAG loader and downloader
+  evaluation/               judge, metrics, statistics
+  runner.py                 runs, grades, summarises
+  cli.py                    `rwqa` command
+tests/                      offline tests with a synthetic fixture
 ```
+
+## Adding a pipeline variant (a new method for an existing step)
+
+1. Write a class in the step's folder, e.g. `src/rwqa/online/reranking/cross_encoder.py`, with the methods from that folder's `__init__.py`.
+2. Decorate it with `@register("<step>", "<name>")` and import its module in `src/rwqa/components.py`.
+3. Create a config that `extends: baseline.yaml` and sets `method: <name>` for that step.
+
+## Adding a new step
+
+1. Create `src/rwqa/<offline|online>/<name>/__init__.py` (describe the contract in its docstring).
+2. Add one `Step(...)` line to `STEPS` in `src/rwqa/steps.py`, at the position where it should run, plus a small adapter function that calls the component.
+3. Done: the YAML key, timing key and usage key are the step name. `tests/test_steps.py` checks that every step has its folder.
+
 
 ## Data and privacy
 

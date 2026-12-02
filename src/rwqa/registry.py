@@ -38,5 +38,10 @@ def build(stage: str, spec: dict[str, Any] | None, **extra: Any) -> Any:
     return cls(**spec, **extra)
 
 
+def lookup(stage: str, name: str) -> Callable[..., Any] | None:
+    """The class registered as ``stage/name``, or None."""
+    return _REGISTRY.get(stage, {}).get(name)
+
+
 def available(stage: str) -> list[str]:
     return sorted(_REGISTRY.get(stage, {}))

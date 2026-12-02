@@ -25,6 +25,7 @@ from rwqa.evaluation.metrics import (
     usage_cost,
 )
 from rwqa.pipeline import Pipeline
+from rwqa.steps import OFFLINE_NAMES, ONLINE_NAMES
 from rwqa.types import Question
 
 
@@ -38,6 +39,19 @@ def _done_ids(path: Path) -> set[str]:
         return set()
     with path.open(encoding="utf-8") as fh:
         return {json.loads(line)["qid"] for line in fh if line.strip()}
+
+
+def _phase_cost(usage: dict[str, Any], names: tuple[str, ...], prices: dict[str, Any]) -> float | None:
+    """Cost of the steps in `names` (None if a price is missing)."""
+    total = 0.0
+    for stage, u in usage.items():
+        if stage not in names:
+            continue
+        c = usage_cost(u, prices)
+        if c is None:
+            return None
+        total += c
+    return total
 
 
 def run_candidate(
@@ -78,10 +92,8 @@ def run_candidate(
                 record = {"qid": q.qid, "meta": q.meta, "error": error, "label": "error"}
             else:
                 label, reason, judge_usage = judge.grade(q.query, res.answer, q.answer, q.alt_answers)
-                online_cost = 0.0
-                for u in res.usage.values():
-                    c = usage_cost(u, prices)
-                    online_cost = None if (c is None or online_cost is None) else online_cost + c
+                online_cost = _phase_cost(res.usage, ONLINE_NAMES, prices)
+                offline_cost = _phase_cost(res.usage, OFFLINE_NAMES, prices)
                 record = {
                     "qid": q.qid,
                     "meta": q.meta,
@@ -98,6 +110,7 @@ def run_candidate(
                     "timings_s": {k: round(v, 5) for k, v in res.timings_s.items()},
                     "usage": {k: asdict(v) for k, v in res.usage.items()},
                     "online_cost": online_cost,
+                    "offline_cost": offline_cost,
                     "judge_usage": asdict(judge_usage),
                     "wall_s": round(time.perf_counter() - t0, 5),
                 }
@@ -124,10 +137,12 @@ def _block(records: list[dict[str, Any]], weights: dict[str, float] | None) -> d
     out["retrieval"] = retrieval_metrics(r.get("evidence_rank") for r in ok)
     out["latency_online"] = latency_stats(r["timings_s"]["online_total"] for r in ok)
     out["latency_offline"] = latency_stats(r["timings_s"]["offline_total"] for r in ok)
-    costs = [r.get("online_cost") for r in ok]
-    known = [c for c in costs if c is not None]
-    out["cost_per_query_mean"] = (sum(known) / len(known)) if known else None
-    out["cost_unknown_n"] = len(costs) - len(known)
+    # cost per question: online = answering, offline = indexing the pages. On CRAG the pages
+    # are indexed per question; on a real website offline cost is paid once per crawl.
+    out["cost_per_query_mean"], out["cost_unknown_n"] = _mean_known(r.get("online_cost") for r in ok)
+    out["offline_cost_per_query_mean"], out["offline_cost_unknown_n"] = _mean_known(
+        r.get("offline_cost") for r in ok
+    )
     stage_tokens: dict[str, dict[str, int]] = defaultdict(lambda: {"input_tokens": 0, "output_tokens": 0})
     for r in ok:
         for stage, u in r.get("usage", {}).items():
@@ -135,6 +150,13 @@ def _block(records: list[dict[str, Any]], weights: dict[str, float] | None) -> d
             stage_tokens[stage]["output_tokens"] += u["output_tokens"]
     out["tokens_by_stage"] = dict(stage_tokens)
     return out
+
+
+def _mean_known(values: Iterable[float | None]) -> tuple[float | None, int]:
+    """Mean of the known values and the number of unknown ones (missing price or old record)."""
+    vals = list(values)
+    known = [v for v in vals if v is not None]
+    return (sum(known) / len(known)) if known else None, len(vals) - len(known)
 
 
 def summarize(records_path: str | Path, weights: dict[str, float] | None = None) -> dict[str, Any]:

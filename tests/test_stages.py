@@ -1,6 +1,6 @@
-from rwqa.chunking.fixed import FixedChunker
-from rwqa.extraction.plain_text import html_to_plain_text
-from rwqa.retrieval.bm25 import BM25Retriever
+from rwqa.offline.chunking.fixed import FixedChunker
+from rwqa.offline.extraction.plain_text import html_to_plain_text
+from rwqa.online.retrieval.bm25 import BM25Retriever
 from rwqa.types import Chunk, Document
 
 

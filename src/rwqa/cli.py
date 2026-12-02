@@ -15,7 +15,7 @@ import sys
 
 from rwqa.config import load_candidate, load_yaml
 from rwqa.data.crag import iter_crag
-from rwqa.generation.llm import LLMError
+from rwqa.llm import LLMError
 from rwqa.evaluation.stats import mcnemar_exact, paired_bootstrap
 from rwqa.runner import load_records, run_candidate, score_vector, summarize
 

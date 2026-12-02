@@ -11,7 +11,7 @@ chunking:
   size_tokens: 200
   overlap_tokens: 0
 
-query_rewrite:
+query_transform:
   method: none
 
 retrieval:
@@ -20,7 +20,7 @@ retrieval:
   k1: 1.5
   b: 0.75
 
-rerank:
+reranking:
   method: none
 
 generation:
