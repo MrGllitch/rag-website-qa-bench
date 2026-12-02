@@ -207,6 +207,42 @@ tests/                      offline tests with a synthetic fixture
 3. Done: the YAML key, timing key and usage key are the step name. `tests/test_steps.py` checks that every step has its folder.
 
 
+## Next steps
+
+### Real websites (case study): `rwqa crawl <sitemap.xml>`
+
+The pipeline works on CRAG, where every question comes with its pages. A real website
+(e.g. `https://www.pizzatomato.cz/sitemap.xml`) needs two changes. Not written yet.
+
+1. **A1 `source` step: `offline/source/sitemap.py`.** Reads `sitemap.xml` (and sitemap
+   indexes), respects `robots.txt`, rate-limits, and stores the raw HTML as a dated snapshot:
+   `data/sites/<domain>/<YYYY-MM-DD>/` (pages + `manifest.json` with URL, status, fetch time).
+   Experiments always run on a snapshot, never on the live site, so results are reproducible
+   and the snapshot date can be reported (threat to validity).
+2. **Index once per site, not per question.** Split `Pipeline.run` into
+   `build_index(site)` (phase A, once) and `answer(question)` (phase B, per question).
+   Cache the index under a hash of the *offline* steps' config only, so ablations of
+   online steps (reranking, query_transform, ...) reuse it.
+3. **Questions file** `questions.jsonl`: `qid`, `query`, `site`, optional `answer`.
+   Questions without a gold answer stay `unjudged` and are graded by two blind human
+   raters (case study) or a calibrated LLM judge.
+4. **CLI:**
+   ```bash
+   rwqa crawl https://www.pizzatomato.cz/sitemap.xml          # -> data/sites/pizzatomato.cz/<date>/
+   rwqa run --site data/sites/pizzatomato.cz/<date> --questions questions.jsonl \
+            --candidate configs/baseline.yaml --eval configs/eval.yaml
+   ```
+5. **Cost:** offline cost is paid once per crawl; report it per site, not divided per question.
+
+Open issues to measure, not assume:
+
+- **JavaScript rendering.** Menus, prices and order widgets are often loaded by JS, so the
+  static HTML may not contain them. Measure how much text is missing against a rendered page;
+  if a lot, add a `render_if_needed` source (headless browser only for pages that need it).
+- **Czech in BM25.** The tokenizer has no stemming (`pizza` / `pizzy` / `pizzu` are different
+  terms), so the baseline is expected to lose more on Czech sites than on CRAG.
+- **Site terms and robots.txt.** Crawl politely and only sites we may crawl.
+
 ## Data and privacy
 
 CRAG data are **not** redistributed here; download them from the official source under its license.
